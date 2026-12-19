@@ -27,6 +27,7 @@ public class WebSecurityConfig {
             "/v3/api-docs/**",
             "/v3/api-docs",
             "/swagger-ui/**",
+            "/v3/api-docs.yaml",
             "/swagger-ui.html",
             "/actuator/health",
             "/error"

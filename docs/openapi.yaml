@@ -1,0 +1,1213 @@
+openapi: 3.0.1
+info:
+  title: Pharmacy Management System API
+  description: Enterprise RESTful API Documentation with JWT & Role-Based Access Control
+    (RBAC)
+  contact:
+    name: Pharmacy Engineering Team
+    email: support@pharmacy.com
+  license:
+    name: Apache 2.0
+    url: https://springdoc.org
+  version: v1.0.0
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- Bearer Authentication: []
+tags:
+- name: Authentication & Staff Management
+  description: Endpoints for JWT login and Admin-only staff registration
+- name: Analytics & Reports
+  description: "Executive dashboard metrics, daily/range financial reports, and fast-moving\
+    \ drug analytics"
+- name: Medicine Batch & Inventory
+  description: "Endpoints for managing batches, stock levels, and FEFO inventory"
+- name: Prescription Verification
+  description: "Endpoints for uploading, verifying, and dispensing medical prescriptions"
+- name: Product Catalog
+  description: "Endpoints for managing the base drug directory, search, and classifications"
+- name: POS Sales & Billing
+  description: "Endpoints for processing POS checkout transactions, invoice lookup,\
+    \ and thermal receipts"
+paths:
+  /api/v1/prescriptions/{id}/verify:
+    put:
+      tags:
+      - Prescription Verification
+      summary: Approve or Reject a prescription (PHARMACIST only)
+      operationId: verifyPrescription
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrescriptionVerificationDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PrescriptionResponseDTO"
+  /api/v1/drugs/{drugCode}:
+    get:
+      tags:
+      - Product Catalog
+      summary: Get medicine details by drug code
+      operationId: getDrugByCode
+      parameters:
+      - name: drugCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DrugResponseDTO"
+    put:
+      tags:
+      - Product Catalog
+      summary: "Update an existing medicine (ADMIN, STORE_MANAGER only)"
+      operationId: updateDrug
+      parameters:
+      - name: drugCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DrugRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DrugResponseDTO"
+    delete:
+      tags:
+      - Product Catalog
+      summary: Deactivate (soft delete) a medicine (ADMIN only)
+      operationId: deactivateDrug
+      parameters:
+      - name: drugCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+  /api/v1/sales/checkout:
+    post:
+      tags:
+      - POS Sales & Billing
+      summary: "Process a new POS sale checkout (CASHIER, ADMIN only)"
+      operationId: processCheckout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SaleResponseDTO"
+  /api/v1/prescriptions/upload:
+    post:
+      tags:
+      - Prescription Verification
+      summary: Upload a new prescription document with patient/doctor metadata
+      operationId: uploadPrescription
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              required:
+              - data
+              - file
+              type: object
+              properties:
+                data:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PrescriptionResponseDTO"
+  /api/v1/drugs:
+    get:
+      tags:
+      - Product Catalog
+      summary: Get all active medicines in the catalog
+      operationId: getAllActiveDrugs
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DrugResponseDTO"
+    post:
+      tags:
+      - Product Catalog
+      summary: "Register a new medicine into the catalog (ADMIN, STORE_MANAGER only)"
+      operationId: createDrug
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DrugRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DrugResponseDTO"
+  /api/v1/batches:
+    post:
+      tags:
+      - Medicine Batch & Inventory
+      summary: "Add a new batch (STORE_MANAGER, ADMIN only)"
+      operationId: addBatch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BatchResponseDTO"
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Authentication & Staff Management
+      summary: Register a new pharmacy staff account (ADMIN only)
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Authentication & Staff Management
+      summary: Authenticate user and receive JWT access and refresh tokens
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/v1/sales:
+    get:
+      tags:
+      - POS Sales & Billing
+      summary: "Get all sales transactions within a date-time range (ADMIN, STORE_MANAGER\
+        \ only)"
+      operationId: getSalesBetween
+      parameters:
+      - name: startDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: endDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SaleResponseDTO"
+  /api/v1/sales/{invoiceNumber}:
+    get:
+      tags:
+      - POS Sales & Billing
+      summary: Get completed sale details by invoice number
+      operationId: getSaleByInvoiceNumber
+      parameters:
+      - name: invoiceNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SaleResponseDTO"
+  /api/v1/sales/{invoiceNumber}/receipt:
+    get:
+      tags:
+      - POS Sales & Billing
+      summary: Get printable thermal receipt for a specific invoice
+      operationId: getReceiptByInvoiceNumber
+      parameters:
+      - name: invoiceNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReceiptDTO"
+  /api/v1/prescriptions/{prescriptionNumber}:
+    get:
+      tags:
+      - Prescription Verification
+      summary: Get prescription details by prescription number
+      operationId: getPrescriptionByNumber
+      parameters:
+      - name: prescriptionNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PrescriptionResponseDTO"
+  /api/v1/prescriptions/pending:
+    get:
+      tags:
+      - Prescription Verification
+      summary: Get all pending prescriptions for pharmacist review (FIFO order)
+      operationId: getPendingPrescriptions
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PrescriptionResponseDTO"
+  /api/v1/prescriptions/documents/{filename}:
+    get:
+      tags:
+      - Prescription Verification
+      summary: Download or view prescription document
+      operationId: getDocument
+      parameters:
+      - name: filename
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+  /api/v1/prescriptions/dispense/{prescriptionNumber}:
+    get:
+      tags:
+      - Prescription Verification
+      summary: Validate prescription for POS billing (Must be APPROVED and not DISPENSED)
+      operationId: getPrescriptionForDispensing
+      parameters:
+      - name: prescriptionNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PrescriptionResponseDTO"
+  /api/v1/drugs/search:
+    get:
+      tags:
+      - Product Catalog
+      summary: Search active medicines by brand name or generic name
+      operationId: searchDrugs
+      parameters:
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DrugResponseDTO"
+  /api/v1/drugs/schedule/{scheduleType}:
+    get:
+      tags:
+      - Product Catalog
+      summary: "Filter active medicines by schedule type (OTC, PRESCRIPTION_ONLY,\
+        \ NARCOTICS)"
+      operationId: getDrugsBySchedule
+      parameters:
+      - name: scheduleType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - OVER_THE_COUNTER
+          - PRESCRIPTION_ONLY
+          - NARCOTICS
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DrugResponseDTO"
+  /api/v1/drugs/category/{category}:
+    get:
+      tags:
+      - Product Catalog
+      summary: Filter active medicines by category
+      operationId: getDrugsByCategory
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DrugResponseDTO"
+  /api/v1/batches/summary:
+    get:
+      tags:
+      - Medicine Batch & Inventory
+      summary: Get complete stock summary overview for all medicines
+      operationId: getStockSummaryOverview
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockSummaryDTO"
+  /api/v1/batches/near-expiry:
+    get:
+      tags:
+      - Medicine Batch & Inventory
+      summary: Get batches nearing expiry within threshold days (default 30 days)
+      operationId: getNearExpiryBatches
+      parameters:
+      - name: daysThreshold
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 30
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BatchResponseDTO"
+  /api/v1/batches/low-stock:
+    get:
+      tags:
+      - Medicine Batch & Inventory
+      summary: Get medicines at or below reorder threshold (default 50 units)
+      operationId: getLowStockMedicines
+      parameters:
+      - name: threshold
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockSummaryDTO"
+  /api/v1/batches/drug/{drugCode}:
+    get:
+      tags:
+      - Medicine Batch & Inventory
+      summary: Get all batches for a specific drug
+      operationId: getBatchesByDrug
+      parameters:
+      - name: drugCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BatchResponseDTO"
+  /api/v1/batches/dispense/{drugCode}:
+    get:
+      tags:
+      - Medicine Batch & Inventory
+      summary: Get available non-expired batches sorted by FEFO for POS dispensing
+      operationId: getBatchesForDispensing
+      parameters:
+      - name: drugCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BatchResponseDTO"
+  /api/v1/analytics/range-report:
+    get:
+      tags:
+      - Analytics & Reports
+      summary: Get sales and profit report for a date range (ADMIN only)
+      operationId: getDateRangeReport
+      parameters:
+      - name: startDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DailySalesSummaryDTO"
+  /api/v1/analytics/fast-moving:
+    get:
+      tags:
+      - Analytics & Reports
+      summary: "Get top-selling fast-moving drugs (ADMIN, STORE_MANAGER, PHARMACIST)"
+      operationId: getFastMovingDrugs
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 5
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopSellingDrugDTO"
+  /api/v1/analytics/dashboard-overview:
+    get:
+      tags:
+      - Analytics & Reports
+      summary: "Get executive dashboard overview with KPIs and alerts (ADMIN, STORE_MANAGER\
+        \ only)"
+      operationId: getDashboardOverview
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DashboardOverviewDTO"
+  /api/v1/analytics/daily-summary:
+    get:
+      tags:
+      - Analytics & Reports
+      summary: "Get daily sales and profit summary (ADMIN, STORE_MANAGER only)"
+      operationId: getDailySalesSummary
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DailySalesSummaryDTO"
+components:
+  schemas:
+    PrescriptionItemDTO:
+      required:
+      - dosage
+      - drugCode
+      - durationDays
+      - prescribedQty
+      type: object
+      properties:
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        dosage:
+          type: string
+        durationDays:
+          minimum: 1
+          type: integer
+          format: int32
+        prescribedQty:
+          type: integer
+          format: int32
+    PrescriptionVerificationDTO:
+      required:
+      - status
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - DISPENSED
+        pharmacistNotes:
+          maxLength: 500
+          minLength: 0
+          type: string
+        verifiedItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrescriptionItemDTO"
+    PrescriptionResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        prescriptionNumber:
+          type: string
+        patientName:
+          type: string
+        patientAge:
+          type: integer
+          format: int32
+        patientContact:
+          type: string
+        doctorName:
+          type: string
+        doctorSlmcRegNo:
+          type: string
+        fileDownloadUrl:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - DISPENSED
+        pharmacistNotes:
+          type: string
+        verifiedByPharmacistUsername:
+          type: string
+        verifiedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrescriptionItemDTO"
+        createdAt:
+          type: string
+          format: date-time
+    DrugRequestDTO:
+      required:
+      - brandName
+      - category
+      - dosageForm
+      - drugCode
+      - genericName
+      - scheduleType
+      type: object
+      properties:
+        drugCode:
+          maxLength: 50
+          minLength: 3
+          pattern: "^[A-Z0-9_-]+$"
+          type: string
+        brandName:
+          maxLength: 100
+          minLength: 2
+          type: string
+        genericName:
+          maxLength: 100
+          minLength: 2
+          type: string
+        category:
+          maxLength: 50
+          minLength: 2
+          type: string
+        dosageForm:
+          type: string
+          enum:
+          - TABLET
+          - CAPSULE
+          - SYRUP
+          - INJECTION
+          - OINTMENT
+          - DROPS
+          - INHALER
+          - CREAM
+        scheduleType:
+          type: string
+          enum:
+          - OVER_THE_COUNTER
+          - PRESCRIPTION_ONLY
+          - NARCOTICS
+    DrugResponseDTO:
+      type: object
+      properties:
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        category:
+          type: string
+        dosageForm:
+          type: string
+          enum:
+          - TABLET
+          - CAPSULE
+          - SYRUP
+          - INJECTION
+          - OINTMENT
+          - DROPS
+          - INHALER
+          - CREAM
+        scheduleType:
+          type: string
+          enum:
+          - OVER_THE_COUNTER
+          - PRESCRIPTION_ONLY
+          - NARCOTICS
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SaleItemRequestDTO:
+      required:
+      - drugCode
+      - quantity
+      type: object
+      properties:
+        drugCode:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        discount:
+          minimum: 0.00
+          exclusiveMinimum: false
+          type: number
+    SaleRequestDTO:
+      required:
+      - items
+      - paidAmount
+      - paymentMethod
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItemRequestDTO"
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - CARD
+          - INSURANCE
+          - SPLIT
+        paidAmount:
+          minimum: 0.01
+          exclusiveMinimum: false
+          type: number
+        prescriptionNumber:
+          type: string
+        customerName:
+          maxLength: 150
+          minLength: 0
+          type: string
+        customerPhone:
+          maxLength: 20
+          minLength: 0
+          type: string
+    SaleItemResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        batchNumber:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unitPrice:
+          type: number
+        discount:
+          type: number
+        subtotal:
+          type: number
+    SaleResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        invoiceNumber:
+          type: string
+        cashierUsername:
+          type: string
+        prescriptionNumber:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        subtotal:
+          type: number
+        discountAmount:
+          type: number
+        taxAmount:
+          type: number
+        netTotal:
+          type: number
+        paidAmount:
+          type: number
+        balanceAmount:
+          type: number
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - CARD
+          - INSURANCE
+          - SPLIT
+        status:
+          type: string
+          enum:
+          - COMPLETED
+          - REFUNDED
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItemResponseDTO"
+        createdAt:
+          type: string
+          format: date-time
+    BatchRequestDTO:
+      required:
+      - batchNumber
+      - drugCode
+      - expDate
+      - mfgDate
+      - retailPrice
+      - stockQty
+      - unitCost
+      type: object
+      properties:
+        drugCode:
+          maxLength: 50
+          minLength: 0
+          type: string
+        batchNumber:
+          maxLength: 50
+          minLength: 2
+          type: string
+        mfgDate:
+          type: string
+          format: date
+        expDate:
+          type: string
+          format: date
+        unitCost:
+          minimum: 0.01
+          exclusiveMinimum: false
+          type: number
+        retailPrice:
+          minimum: 0.01
+          exclusiveMinimum: false
+          type: number
+        stockQty:
+          type: integer
+          format: int32
+    BatchResponseDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        batchNumber:
+          type: string
+        mfgDate:
+          type: string
+          format: date
+        expDate:
+          type: string
+          format: date
+        unitCost:
+          type: number
+        retailPrice:
+          type: number
+        stockQty:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+    RegisterRequest:
+      required:
+      - fullName
+      - password
+      - role
+      - username
+      type: object
+      properties:
+        username:
+          maxLength: 50
+          minLength: 3
+          type: string
+        password:
+          maxLength: 50
+          minLength: 6
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ROLE_ADMIN
+          - ROLE_STORE_MANAGER
+          - ROLE_PHARMACIST
+          - ROLE_CASHIER
+        branchId:
+          type: integer
+          format: int64
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        username:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - ROLE_ADMIN
+          - ROLE_STORE_MANAGER
+          - ROLE_PHARMACIST
+          - ROLE_CASHIER
+    LoginRequest:
+      required:
+      - password
+      - username
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    ReceiptDTO:
+      type: object
+      properties:
+        pharmacyName:
+          type: string
+        address:
+          type: string
+        contactNumber:
+          type: string
+        invoiceNumber:
+          type: string
+        cashierName:
+          type: string
+        prescriptionNumber:
+          type: string
+        customerName:
+          type: string
+        transactionDate:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptItemDTO"
+        subtotal:
+          type: number
+        discount:
+          type: number
+        tax:
+          type: number
+        netTotal:
+          type: number
+        paidAmount:
+          type: number
+        balance:
+          type: number
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - CARD
+          - INSURANCE
+          - SPLIT
+        footerMessage:
+          type: string
+    ReceiptItemDTO:
+      type: object
+      properties:
+        drugName:
+          type: string
+        batchNumber:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unitPrice:
+          type: number
+        subtotal:
+          type: number
+    StockSummaryDTO:
+      type: object
+      properties:
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        totalStock:
+          type: integer
+          format: int64
+        activeBatchCount:
+          type: integer
+          format: int64
+        nearestExpiryDate:
+          type: string
+          format: date
+    DailySalesSummaryDTO:
+      type: object
+      properties:
+        reportDate:
+          type: string
+          format: date
+        totalRevenue:
+          type: number
+        totalCost:
+          type: number
+        grossProfit:
+          type: number
+        profitMarginPercentage:
+          type: number
+          format: double
+        totalInvoicesCount:
+          type: integer
+          format: int64
+        paymentMethodBreakdown:
+          type: object
+          additionalProperties:
+            type: number
+    TopSellingDrugDTO:
+      type: object
+      properties:
+        drugCode:
+          type: string
+        brandName:
+          type: string
+        genericName:
+          type: string
+        totalUnitsSold:
+          type: integer
+          format: int64
+        totalRevenueGenerated:
+          type: number
+    DashboardOverviewDTO:
+      type: object
+      properties:
+        todayRevenue:
+          type: number
+        todayGrossProfit:
+          type: number
+        todayInvoicesCount:
+          type: integer
+          format: int64
+        todayProfitMarginPercentage:
+          type: number
+          format: double
+        lowStockDrugsCount:
+          type: integer
+          format: int64
+        nearExpiryBatchesCount:
+          type: integer
+          format: int64
+        pendingPrescriptionsCount:
+          type: integer
+          format: int64
+        totalActiveDrugsCount:
+          type: integer
+          format: int64
+  securitySchemes:
+    Bearer Authentication:
+      type: http
+      description: Enter your JWT token (e.g. eyJhbGciOi...)
+      name: Bearer Authentication
+      scheme: bearer
+      bearerFormat: JWT

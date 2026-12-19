@@ -5,9 +5,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Hidden;
 
 import java.util.Map;
 
+@Hidden
 @RestController
 @RequestMapping("/api/v1/demo")
 public class DemoController {
@@ -39,4 +41,6 @@ public class DemoController {
     public ResponseEntity<Map<String, String>> adminEndpoint() {
         return ResponseEntity.ok(Map.of("message", "Access Granted: Super Admin System Configurations & User Management"));
     }
+
+
 }
