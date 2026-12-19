@@ -1,0 +1,8 @@
+.git
+.github
+.idea
+*.iml
+target/
+logs/
+uploads/
+.DS_Store

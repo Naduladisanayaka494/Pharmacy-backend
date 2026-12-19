@@ -1,0 +1,54 @@
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: pharmacy-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pharmacy-network
+
+  pharmacy-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pharmacy-backend
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      FILE_UPLOAD_DIR: /app/uploads/prescriptions
+    volumes:
+      - prescription_uploads:/app/uploads/prescriptions
+      - app_logs:/app/logs
+    networks:
+      - pharmacy-network
+
+volumes:
+  mysql_data:
+  prescription_uploads:
+  app_logs:
+
+networks:
+  pharmacy-network:
+    driver: bridge
